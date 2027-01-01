@@ -1,0 +1,2 @@
+run program : 
+python -m streamlit run app.py

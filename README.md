@@ -9,7 +9,7 @@ pip install -r requirements.txt
 python train.py --sintetis      # model demo (tanpa foto)
 streamlit run app.py
 ```
-Browser terbuka otomatis (http://localhost:8501). Pilih "Ambil foto" atau "Upload foto".
+Browser terbuka otomatis (http://localhost:8501). Upload file foto untuk dianalisis; aplikasi tidak mengakses kamera secara langsung.
 
 ## Memakai foto asli
 1. Susun folder:
@@ -18,6 +18,8 @@ Browser terbuka otomatis (http://localhost:8501). Pilih "Ambil foto" atau "Uploa
    dataset/agak_keruh/   (foto air agak keruh)
    dataset/keruh/        (foto air keruh)
    ```
+   Atribusi dan pemetaan foto sumber eksternal tercatat di [dataset/ATTRIBUTION.md](dataset/ATTRIBUTION.md).
+   Urutan proses dan hasil training terakhir tercatat di [CATATAN_PROSES_DATASET.md](CATATAN_PROSES_DATASET.md).
    Foto juga bisa dikumpulkan dari aplikasi lewat panel "Simpan ke dataset".
 2. `python train.py` atau tombol "Latih ulang model" di sidebar.
 3. Minimal 10 foto per kelas (disarankan 30-50), wadah, jarak, dan cahaya konsisten.

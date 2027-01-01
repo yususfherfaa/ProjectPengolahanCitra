@@ -24,7 +24,131 @@ st.set_page_config(
     layout="wide",
 )
 
-WARNA = {"jernih": "🟦", "agak_keruh": "🟨", "keruh": "🟫"}
+st.markdown(
+    """
+    <style>
+    @keyframes water-drift {
+        from { background-position: 0% 45%, 100% 55%; }
+        to { background-position: 100% 55%, 0% 45%; }
+    }
+
+    @keyframes bubbles-rise {
+        from { transform: translate3d(0, 0, 0); }
+        to { transform: translate3d(2vw, -115vh, 0); }
+    }
+
+    @keyframes soft-arrive {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    [data-testid="stAppViewContainer"] {
+        background-image:
+            radial-gradient(ellipse at 18% 20%, rgba(19, 139, 131, 0.15), transparent 38%),
+            radial-gradient(ellipse at 85% 70%, rgba(70, 159, 190, 0.10), transparent 42%);
+        background-size: 180% 180%, 170% 170%;
+        animation: water-drift 28s ease-in-out infinite alternate;
+    }
+
+    [data-testid="stAppViewContainer"]::before,
+    [data-testid="stAppViewContainer"]::after {
+        content: "";
+        position: fixed;
+        bottom: -24px;
+        width: 9px;
+        height: 9px;
+        border: 1px solid rgba(99, 207, 194, 0.28);
+        border-radius: 50%;
+        opacity: 0.42;
+        pointer-events: none;
+        z-index: 0;
+        animation: bubbles-rise 23s linear infinite;
+    }
+
+    [data-testid="stAppViewContainer"]::before {
+        left: 11%;
+        box-shadow:
+            12vw -18vh 0 -2px rgba(99, 207, 194, 0.27),
+            31vw -42vh 0 1px rgba(99, 207, 194, 0.20),
+            54vw -24vh 0 -1px rgba(99, 207, 194, 0.24);
+    }
+
+    [data-testid="stAppViewContainer"]::after {
+        left: 72%;
+        width: 14px;
+        height: 14px;
+        animation-delay: -12s;
+        animation-duration: 29s;
+        box-shadow:
+            -18vw -31vh 0 -4px rgba(102, 168, 232, 0.25),
+            9vw -53vh 0 -2px rgba(99, 207, 194, 0.23);
+    }
+
+    [data-testid="stMainBlockContainer"],
+    [data-testid="stSidebar"] {
+        position: relative;
+        z-index: 1;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        animation: soft-arrive 650ms ease-out both;
+        transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"]:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 28px rgba(19, 139, 131, 0.14);
+    }
+
+    [data-testid="stButton"] > button {
+        transition: transform 180ms ease, box-shadow 180ms ease;
+    }
+
+    [data-testid="stButton"] > button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 5px 16px rgba(19, 139, 131, 0.22);
+    }
+
+    [data-testid="stProgressBar"] [role="progressbar"] > div {
+        transition: width 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            scroll-behavior: auto !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+EKSTENSI_CITRA = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
+
+DESKRIPSI_FITUR = {
+    "mean_R": "Rata-rata intensitas merah pada area air (rentang 0–255).",
+    "std_R": "Variasi intensitas merah; nilai tinggi menandakan warna lebih beragam.",
+    "mean_G": "Rata-rata intensitas hijau pada area air (rentang 0–255).",
+    "std_G": "Variasi intensitas hijau pada area air.",
+    "mean_B": "Rata-rata intensitas biru pada area air (rentang 0–255).",
+    "std_B": "Variasi intensitas biru pada area air.",
+    "mean_H": "Rata-rata rona warna (Hue); pada OpenCV rentangnya 0–179.",
+    "std_H": "Variasi rona warna pada area air.",
+    "mean_S": "Rata-rata saturasi warna HSV (rentang 0–255).",
+    "std_S": "Variasi saturasi warna pada area air.",
+    "mean_V": "Rata-rata kecerahan HSV (rentang 0–255).",
+    "std_V": "Variasi kecerahan HSV pada area air.",
+    "mean_gray": "Rata-rata intensitas grayscale (rentang 0–255).",
+    "std_gray": "Sebaran intensitas grayscale; dapat menggambarkan variasi kontras.",
+    "saturasi_rel": "Rata-rata saturasi dibagi rata-rata kecerahan; nilai relatif tanpa satuan.",
+    "indeks_kejernihan": "Proporsi piksel mask dengan S < 40 dan V > 110; rentang 0–1.",
+    "gradien_tajam": "Rata-rata magnitudo gradien Sobel grayscale; bukan pengukuran kekeruhan langsung.",
+}
 
 
 @st.cache_resource
@@ -55,14 +179,19 @@ def ke_rgb(img):
 
 
 # ─────────────────────────────────────────────────────────────
-# Sidebar: Pengaturan & Manajemen Model
+# Sidebar: Status Model, Dataset, dan Pelatihan
 # ─────────────────────────────────────────────────────────────
-st.sidebar.title("💧 Pengaturan")
+st.sidebar.title("Panel Kendali")
+st.sidebar.caption("Status model, ringkasan dataset, dan tindakan pelatihan.")
 paket = muat_model(stamp())
 
 if paket is None:
     st.sidebar.error("Model belum tersedia.")
-    if st.sidebar.button("Buat Model Demo (Data Sintetis)", use_container_width=True):
+    if st.sidebar.button(
+        "Buat Model Demo",
+        width="stretch",
+        help="Membuat model demonstrasi dari gambar sintetis. Ini bukan pengganti model yang dilatih dengan foto dataset.",
+    ):
         with st.spinner("Sedang melatih model demo..."):
             latih(sintetis=True)
         st.cache_resource.clear()
@@ -71,49 +200,75 @@ if paket is None:
         st.rerun()
 else:
     meta = paket["meta"]
-    st.sidebar.success(f"Model: KNN (K={meta['k']})")
-    st.sidebar.metric("Akurasi Data Uji", f"{meta['akurasi'] * 100:.1f}%")
-    st.sidebar.caption(f"Data latih: {meta['n_latih']} | Data uji: {meta['n_uji']}")
+    st.sidebar.success(
+        "Model demo sintetis aktif." if meta["sumber"] == "sintetis" else "Model foto dataset aktif."
+    )
+    st.sidebar.metric(
+        "Akurasi pada data uji",
+        f"{meta['akurasi'] * 100:.1f}%",
+        help=(
+            "Skor pada foto holdout yang tidak dipakai melatih model. "
+            "Jumlah dan keragaman foto uji terbatas, jadi skor ini bukan jaminan akurasi pada semua kondisi."
+        ),
+    )
+    st.sidebar.caption(
+        f"KNN, K={meta['k']} · Data latih: {meta['n_latih']} · Data uji: {meta['n_uji']}"
+    )
     if "akurasi_embun_jernih" in meta:
         st.sidebar.caption(
-            "Uji simulasi embun pada air jernih: "
+            "Uji simulasi embun pada air jernih (bukan foto uji tambahan): "
             f"{meta['akurasi_embun_jernih'] * 100:.1f}%"
         )
 
     if meta["sumber"] == "sintetis":
         st.sidebar.info(
-            "ℹ️ Menggunakan **Model Demo** (data sintetis). "
-            "Anda dapat melatih ulang dengan foto asli kapan saja."
+            "Model demo memakai data sintetis. Hasilnya hanya untuk demonstrasi, "
+            "bukan evaluasi performa pada foto air nyata."
         )
 
-    with st.sidebar.expander("Detail Evaluasi"):
+    with st.sidebar.expander("Matriks dan laporan evaluasi"):
+        st.caption(
+            "Baris pada matriks = kelas sebenarnya; kolom = kelas prediksi. "
+            "Nilai diagonal menunjukkan prediksi yang tepat."
+        )
         cm_df = pd.DataFrame(
             meta["cm"],
             index=[f"Asli: {LABEL_TAMPIL[k]}" for k in KELAS],
             columns=[f"Pred: {LABEL_TAMPIL[k]}" for k in KELAS],
         )
-        st.dataframe(cm_df, use_container_width=True)
+        st.dataframe(cm_df, width="stretch")
         st.code(meta["laporan"])
 
 st.sidebar.divider()
-st.sidebar.subheader("Latih Ulang Model")
-st.sidebar.caption("Kumpulkan foto pada direktori `dataset/<kelas>/`, lalu latih model.")
+st.sidebar.subheader("Dataset dan pelatihan")
+st.sidebar.caption(
+    "Jumlah foto berlabel yang tersedia per folder. Pelatihan foto asli memakai "
+    "`dataset/<kelas>/` dan hanya berjalan saat tombol pelatihan ditekan."
+)
 
-# Hitung jumlah foto dataset per kelas
+# Hitung jumlah file citra dataset per kelas
 jml = {}
 for k in KELAS:
     folder = os.path.join("dataset", k)
     if os.path.isdir(folder):
-        file_list = [f for f in os.listdir(folder) if not f.startswith(".")]
+        file_list = [
+            f for f in os.listdir(folder)
+            if not f.startswith(".") and f.lower().endswith(EKSTENSI_CITRA)
+        ]
         jml[k] = len(file_list)
     else:
         jml[k] = 0
 
-st.sidebar.write({LABEL_TAMPIL[k]: f"{v} foto" for k, v in jml.items()})
+for k in KELAS:
+    st.sidebar.markdown(f"**{LABEL_TAMPIL[k]}** · {jml[k]} foto")
 
 col_tr1, col_tr2 = st.sidebar.columns(2)
 with col_tr1:
-    if st.button("Latih Foto Asli", use_container_width=True):
+    if st.button(
+        "Latih Foto Asli",
+        width="stretch",
+        help="Latih ulang KNN dari foto di folder dataset. Evaluasi akan memakai pembagian data latih dan data uji.",
+    ):
         try:
             with st.spinner("Melatih dari dataset foto asli..."):
                 m = latih("dataset", sintetis=False)
@@ -125,7 +280,11 @@ with col_tr1:
             st.sidebar.error(str(e))
 
 with col_tr2:
-    if st.button("Reset Demo", use_container_width=True):
+    if st.button(
+        "Reset Demo",
+        width="stretch",
+        help="Ganti model aktif dengan model demo yang dilatih dari data sintetis.",
+    ):
         with st.spinner("Membuat ulang model demo..."):
             latih(sintetis=True)
         st.cache_resource.clear()
@@ -137,50 +296,45 @@ with col_tr2:
 # ─────────────────────────────────────────────────────────────
 # Halaman Utama
 # ─────────────────────────────────────────────────────────────
-st.title("Deteksi & Klasifikasi Tingkat Kekeruhan Air")
+st.title("Laboratorium Kekeruhan Air")
 st.caption(
-    "Pengolahan Citra Digital (Preprocessing, Otsu Adaptif, Morfologi, Ekstraksi 17 Fitur) "
-    "+ K-Nearest Neighbor | Kelompok 17"
+    "Analisis visual tingkat kejernihan air dengan pengolahan citra digital dan "
+    "K-Nearest Neighbors (KNN) · Kelompok 17"
 )
 
+with st.container(border=True):
+    st.markdown("**Alur penggunaan**")
+    alur = st.columns(3)
+    for kolom, judul, keterangan in zip(
+        alur,
+        ("1 · Unggah foto", "2 · Olah citra", "3 · Baca hasil"),
+        (
+            "Pilih satu foto air dari perangkat; aplikasi tidak memakai webcam.",
+            "Foto distandarkan, disegmentasi, lalu diringkas menjadi 17 fitur.",
+            "Model KNN memperkirakan kelas dan menampilkan ringkasan nilai.",
+        ),
+    ):
+        with kolom:
+            st.markdown(f"**{judul}**")
+            st.caption(keterangan)
+
 if paket is None:
-    st.info("Model klasifikasi belum dibuat. Silakan klik tombol **'Buat Model Demo'** di panel sebelah kiri.")
+    st.info(
+        "Model klasifikasi belum tersedia. Gunakan **Buat Model Demo** di panel kiri "
+        "untuk membuat model demonstrasi, atau siapkan dataset terlebih dahulu."
+    )
     st.stop()
 
-# Pilihan input citra
-sumber = st.radio("Sumber Foto", ["📷 Ambil Foto (Kamera)", "🖼️ Upload Foto"], horizontal=True)
-st.caption("Tips: Masukkan foto air dalam wadah transparan atau close-up air yang jelas.")
-
-col_opt1, col_opt2 = st.columns([1.6, 1.4])
-with col_opt1:
-    mode_roi = st.radio(
-        "Mode Analisis Area Air:",
-        ["🎯 Fokus Kotak Tengah (ROI) - Sangat Dianjurkan", "🌐 Segmentasi Otomatis (Full Image)"],
-        index=0,
-        horizontal=True,
-        help="Mode Kotak ROI mengabaikan wajah, pakaian, dan ruangan sehingga analisis hanya fokus ke gelas cairan.",
-    )
-gunakan_roi = mode_roi.startswith("🎯")
-
-with col_opt2:
-    if gunakan_roi:
-        roi_persen = st.slider(
-            "Ukuran Kotak Target (% bidang foto):",
-            min_value=25,
-            max_value=85,
-            value=50,
-            step=5,
-            help="Sesuaikan ukuran kotak agar pas melingkupi cairan di dalam gelas.",
-        )
-    else:
-        roi_persen = 50
-        st.caption("Mode otomatis memindai seluruh bidang foto dengan threshold adaptif.")
-
-berkas = None
-if sumber.startswith("📷"):
-    berkas = st.camera_input("Arahkan kamera ke sampel air")
-else:
-    berkas = st.file_uploader("Pilih file foto air", type=["jpg", "jpeg", "png", "bmp", "webp"])
+st.subheader("Foto sampel")
+st.caption(
+    "Untuk hasil yang lebih konsisten, gunakan foto yang fokus pada air, pencahayaan merata, "
+    "dan minim pantulan atau objek lain."
+)
+berkas = st.file_uploader(
+    "Unggah foto air",
+    type=list(EKSTENSI_CITRA),
+    help="Format yang didukung: JPG, JPEG, PNG, BMP, dan WEBP. Foto diproses di aplikasi ini.",
+)
 
 if berkas is not None:
     # Decode gambar
@@ -192,7 +346,7 @@ if berkas is not None:
         st.stop()
 
     # Pipeline Pengolahan Citra
-    p = proses(bgr, gunakan_roi=gunakan_roi, roi_persen=roi_persen)
+    p = proses(bgr)
     fitur = ekstrak_fitur(p).reshape(1, -1)
 
     # Prediksi Model KNN
@@ -205,96 +359,144 @@ if berkas is not None:
     hasil = max(proba, key=proba.get)
     indeks = sum(proba[k] * BOBOT_KEKERUHAN[k] for k in KELAS)
 
-    # Tampilan Hasil 2 Kolom
+    # Tampilan foto dan hasil
     col_kiri, col_kanan = st.columns([1, 1])
 
     with col_kiri:
-        if gunakan_roi:
-            st.image(
-                ke_rgb(p["img_roi"]),
-                caption="Foto Input + Kotak Bidik ROI (Diresize 300x300)",
-                use_container_width=True,
+        with st.container(border=True):
+            st.subheader("Foto dan segmentasi")
+            st.caption(
+                "Foto diseragamkan menjadi 300 × 300 piksel. Segmentasi menyorot area "
+                "yang dipakai untuk menghitung fitur."
             )
-            st.image(
-                ke_rgb(p["hasil"]),
-                caption="Area Air di Dalam Kotak ROI yang Dianalisis",
-                use_container_width=True,
-            )
-        else:
             st.image(
                 ke_rgb(p["img"]),
-                caption="Foto Input (Diresize 300x300)",
-                use_container_width=True,
+                caption="Foto input setelah resize",
+                width="stretch",
+                alt="Foto air yang sudah diseragamkan ukurannya",
             )
             st.image(
                 ke_rgb(p["hasil"]),
-                caption="Area Air Hasil Segmentasi Adaptif",
-                use_container_width=True,
+                caption="Area air terpilih oleh mask",
+                width="stretch",
+                alt="Hasil segmentasi area yang dipakai dalam analisis",
             )
 
     with col_kanan:
-        st.subheader(f"{WARNA[hasil]} Hasil Klasifikasi: **{LABEL_TAMPIL[hasil]}**")
+        with st.container(border=True):
+            st.subheader("Hasil klasifikasi")
+            st.markdown(f"### {LABEL_TAMPIL[hasil]}")
+            st.caption("Kelas dengan nilai voting tertinggi dari model KNN.")
 
-        st.metric(
-            label="Estimasi Indeks Kekeruhan",
-            value=f"{indeks:.0f}%",
-            help="Perhitungan berbobot dari probabilitas kelas (0% = sangat jernih, 100% = sangat keruh).",
-        )
+            st.metric(
+                label="Indeks kekeruhan internal",
+                value=f"{indeks:.0f} / 100",
+                help=(
+                    "Rata-rata berbobot dari voting kelas: Jernih = 0, Agak Keruh = 50, "
+                    "Keruh = 100. Ini indeks relatif untuk demonstrasi, bukan satuan NTU "
+                    "atau hasil pengukuran laboratorium."
+                ),
+            )
 
-        indeks_int = max(0, min(100, int(round(indeks))))
-        st.progress(indeks_int, text="0% (Jernih) ━━━━━━━━━━━━━━ 100% (Keruh)")
+            indeks_int = max(0, min(100, int(round(indeks))))
+            st.progress(indeks_int, text="0 (Jernih) ━━━━━━━━━━━━━━ 100 (Keruh)")
 
-        st.markdown("##### Probabilitas Tiap Kelas:")
-        for k in KELAS:
-            p_val = max(0.0, min(1.0, proba[k]))
-            st.progress(p_val, text=f"{LABEL_TAMPIL[k]}: {p_val * 100:.1f}%")
+            st.markdown("**Voting model per kelas**")
+            st.caption(
+                "Nilai berikut berasal dari voting tetangga KNN dan tidak dikalibrasi "
+                "sebagai probabilitas kepastian ilmiah."
+            )
+            for k in KELAS:
+                p_val = max(0.0, min(1.0, proba[k]))
+                st.progress(p_val, text=f"{LABEL_TAMPIL[k]}: {p_val * 100:.1f}%")
 
         # Catatan peringatan kondisi khusus
         if proba[hasil] < 0.60:
             st.warning(
-                "⚠️ Keyakinan model di bawah 60%. "
-                "Disarankan memotret dengan pencahayaan yang lebih merata atau melatih model dengan foto asli."
+                "Voting untuk kelas teratas masih di bawah 60%. Coba gunakan foto yang "
+                "lebih fokus dan berpencahayaan merata; angka ini bukan ukuran kepastian terkalibrasi."
             )
         if p["fallback"]:
             st.info(
-                "ℹ️ Segmentasi mendeteksi foto close-up atau latar belakang khusus, "
-                "seluruh area fokus air digunakan untuk ekstraksi fitur."
+                "Mask utama tidak cukup meyakinkan, sehingga sistem memakai area fallback "
+                "di sekitar bagian tengah foto. Periksa pratinjau segmentasi sebelum menafsirkan hasil."
             )
         elif p["luas_mask"] < 0.08:
-            st.warning("⚠️ Area air yang terdeteksi relatif kecil terhadap bidang foto.")
+            st.warning("Area yang terpilih kurang dari 8% foto; pastikan air terlihat cukup besar.")
 
     # Expander 1: Tahapan Pengolahan Citra
-    with st.expander("🔍 Lihat Detail Tahapan Pengolahan Citra"):
-        st.markdown(
-            "Alur: **Resize & Gaussian Blur** ➜ **Grayscale** ➜ **Otsu Adaptif** "
-            "➜ **Morfologi (Opening & Closing)** ➜ **Masking Area Air**"
+    with st.expander("Tahapan pengolahan citra"):
+        st.write(
+            "Tahapan ini menyiapkan area air sebelum model menerima data. "
+            "Metode threshold yang digunakan adalah Otsu global dengan pemilihan polaritas "
+            "berdasarkan kondisi tepi dan bagian tengah gambar; bukan adaptive threshold lokal."
         )
+        st.markdown(
+            "1. **Resize** — semua input diseragamkan ke 300 × 300 piksel agar ukuran fitur konsisten.\n"
+            "2. **Gaussian blur 5 × 5** — mengurangi noise halus sebelum segmentasi.\n"
+            "3. **Konversi ruang warna** — citra diubah ke grayscale untuk ambang intensitas dan HSV untuk fitur warna.\n"
+            f"4. **Threshold Otsu** — ambang otomatis dipilih (T = {p['otsu_t']:.0f}); sistem memilih area terang atau gelap sebagai kandidat berdasarkan tepi dan pusat foto.\n"
+            "5. **Opening, closing, dan kontur** — opening mengurangi bintik kecil, closing menutup celah, lalu kontur kecil disisihkan.\n"
+            "6. **Masking** — hanya piksel terpilih dipakai dalam perhitungan; piksel di luar mask diabaikan."
+        )
+        if p["fallback"]:
+            st.caption(
+                "Catatan untuk foto ini: proses segmentasi memakai fallback karena mask awal "
+                "terlalu kecil/besar atau tidak menemukan area yang cukup."
+            )
+        else:
+            st.caption(f"Luas mask yang dipakai: {p['luas_mask'] * 100:.1f}% dari foto.")
+
         tahapan = [
-            ("1. Blur (5x5)", ke_rgb(p["blur"])),
-            ("2. Grayscale", p["gray"]),
-            (f"3. Otsu (T={p['otsu_t']:.0f})", p["mask_awal"]),
-            ("4. Morfologi", p["mask"]),
-            ("5. Area Air Terpilih", ke_rgb(p["hasil"])),
+            ("1 · Resize", ke_rgb(p["img"]), "Ukuran standar 300 × 300."),
+            ("2 · Gaussian blur", ke_rgb(p["blur"]), "Reduksi noise dengan kernel 5 × 5."),
+            ("3 · Grayscale", p["gray"], "Dasar penghitungan ambang intensitas."),
+            (f"4 · Mask Otsu (T={p['otsu_t']:.0f})", p["mask_awal"], "Kandidat area berdasarkan ambang otomatis."),
+            ("5 · Mask bersih", p["mask"], "Hasil morfologi dan penyaringan kontur."),
+            ("6 · Area terpilih", ke_rgb(p["hasil"]), "Piksel di luar area terpilih dibuat hitam."),
         ]
-        cols = st.columns(5)
-        for c, (judul, gbr) in zip(cols, tahapan):
-            c.image(gbr, caption=judul, use_container_width=True)
+        for awal in range(0, len(tahapan), 3):
+            cols = st.columns(3)
+            for c, (judul, gbr, keterangan) in zip(cols, tahapan[awal:awal + 3]):
+                c.image(gbr, caption=judul, width="stretch", alt=keterangan)
+                c.caption(keterangan)
 
     # Expander 2: Nilai 17 Fitur
-    with st.expander("📊 Nilai 17 Fitur yang Diekstraksi"):
-        df_fitur = pd.DataFrame(fitur, columns=NAMA_FITUR)
-        st.dataframe(df_fitur.round(3).T.rename(columns={0: "Nilai Fitur"}), use_container_width=True)
+    with st.expander("17 fitur yang diekstraksi"):
+        st.write(
+            "Fitur merangkum warna, kecerahan, variasi intensitas, kejernihan relatif, "
+            "dan ketajaman pada area mask. Kolom nilai menunjukkan hasil hitung untuk foto ini."
+        )
+        df_fitur = pd.DataFrame(
+            {
+                "Fitur": NAMA_FITUR,
+                "Nilai": np.round(fitur[0], 3),
+                "Penjelasan": [DESKRIPSI_FITUR[nama] for nama in NAMA_FITUR],
+            }
+        )
+        st.dataframe(df_fitur, hide_index=True, width="stretch")
+        st.caption(
+            "Nilai fitur dipengaruhi pencahayaan, kamera, latar, dan kualitas segmentasi. "
+            "Fitur ini adalah masukan model, bukan pengukuran NTU."
+        )
 
     # Expander 3: Simpan ke Dataset
-    with st.expander("💾 Simpan Foto ini ke Dataset untuk Melatih Ulang"):
-        st.write("Jika hasil sudah benar atau Anda ingin mengoreksi label, simpan foto ini untuk memperkaya dataset.")
+    with st.expander("Simpan foto ke dataset"):
+        st.write(
+            "Gunakan fitur ini hanya jika label foto sudah diperiksa. Foto disimpan ke folder "
+            "kelas yang dipilih dan baru digunakan saat **Latih Foto Asli** dijalankan."
+        )
         pilih_kelas = st.selectbox(
-            "Pilih label sebenarnya untuk foto ini:",
+            "Pilih label sebenarnya untuk foto ini",
             KELAS,
             index=KELAS.index(hasil),
             format_func=lambda k: LABEL_TAMPIL[k],
+            help="Pilih berdasarkan label yang sudah ditinjau, bukan sekadar mengikuti prediksi model.",
         )
-        if st.button("Simpan Foto ke Dataset"):
+        if st.button(
+            "Simpan foto",
+            help="Menulis salinan foto ke folder dataset kelas yang dipilih.",
+        ):
             tujuan = os.path.join("dataset", pilih_kelas)
             os.makedirs(tujuan, exist_ok=True)
             nama_file = os.path.join(tujuan, f"air_{int(time.time() * 1000)}.jpg")

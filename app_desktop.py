@@ -94,9 +94,6 @@ class Aplikasi:
         tombol = tk.Frame(r, padx=10)
         tombol.pack(fill="x")
         ttk.Button(tombol, text="📁 Pilih Foto", command=self.pilih_foto).pack(side="left", padx=3)
-        ttk.Button(tombol, text="📷 Ambil dari Kamera", command=self.buka_kamera).pack(side="left", padx=3)
-        self.var_roi = tk.BooleanVar(value=True)
-        ttk.Checkbutton(tombol, text="🎯 Fokus Kotak Tengah (ROI)", variable=self.var_roi).pack(side="left", padx=12)
         ttk.Button(tombol, text="🔁 Latih Ulang Model", command=self.latih_ulang).pack(side="right", padx=3)
         self.var_label = tk.StringVar(value=KELAS[0])
         ttk.Button(tombol, text="💾 Simpan ke dataset", command=self.simpan_dataset).pack(side="right", padx=3)
@@ -157,52 +154,13 @@ class Aplikasi:
             return
         self.analisis(img)
 
-    def buka_kamera(self):
-        cap = cv2.VideoCapture(0, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(0)
-        if not cap.isOpened():
-            cap = cv2.VideoCapture(0)
-        if not cap.isOpened():
-            messagebox.showerror("Kamera", "Kamera tidak ditemukan. Gunakan 'Pilih Foto'.")
-            return
-        win = tk.Toplevel(self.root)
-        win.title("Kamera")
-        lbl = tk.Label(win)
-        lbl.pack()
-        state = {"frame": None, "jalan": True}
-
-        def loop():
-            if not state["jalan"]:
-                return
-            ok, fr = cap.read()
-            if ok:
-                state["frame"] = fr
-                self.prev = ke_tk(fr, (560, 420))
-                lbl.config(image=self.prev)
-            win.after(30, loop)
-
-        def tutup():
-            state["jalan"] = False
-            cap.release()
-            win.destroy()
-
-        def ambil():
-            fr = state["frame"]
-            tutup()
-            if fr is not None:
-                self.analisis(fr)
-
-        ttk.Button(win, text="📸 Ambil Foto", command=ambil).pack(pady=6)
-        win.protocol("WM_DELETE_WINDOW", tutup)
-        loop()
-
     # ---------- analisis ----------
     def analisis(self, bgr):
         if self.paket is None:
             messagebox.showwarning("Model", "Model belum ada. Klik 'Latih Ulang Model'.")
             return
         self.bgr = bgr
-        pakai_roi = self.var_roi.get()
-        p = proses(bgr, gunakan_roi=pakai_roi)
+        p = proses(bgr)
         fitur = ekstrak_fitur(p).reshape(1, -1)
         model = self.paket["model"]
         proba_raw = model.predict_proba(fitur)[0]
@@ -213,8 +171,7 @@ class Aplikasi:
         hasil = max(proba, key=proba.get)
         indeks = sum(proba[k] * BOBOT_KEKERUHAN[k] for k in KELAS)
 
-        gbr_kiri = p["img_roi"] if pakai_roi else p["img"]
-        self.foto = [ke_tk(gbr_kiri), ke_tk(p["hasil"])]
+        self.foto = [ke_tk(p["img"]), ke_tk(p["hasil"])]
         self.img_asli.config(image=self.foto[0], text="", width=0, height=0)
         self.img_hasil.config(image=self.foto[1], text="", width=0, height=0)
         self.lbl_hasil.config(text=LABEL_TAMPIL[hasil], fg=WARNA[hasil])
