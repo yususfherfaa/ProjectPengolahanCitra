@@ -1,0 +1,45 @@
+kelas,file,asal,lebar,tinggi,ukuran_kb,md5,grup_duplikat,luas_mask,fallback,kualitas_segmentasi,gunakan
+jernih,Jernih - Sample.jpg,lokal,250,339,18.0,e7cd5307a6ff450e303cff22131f0ca6,0,0.1005,False,baik,ya
+jernih,jernih_02_lokal.jpg,lokal,1024,682,25.1,d9253652e01b090da2273c09520388ce,1,0.4899,True,ragu,ya
+jernih,jernih_03_lokal.png,lokal,154,499,105.9,0b78f649a81c7b8a96ebbe1cc837f1b1,2,0.5987,False,ragu,ya
+jernih,jernih_04_zenodo_M0.jpg,zenodo,500,500,16.0,9130a1387124bc5265822cb9be047186,3,0.4219,False,baik,ya
+jernih,jernih_05_zenodo_M1.jpg,zenodo,500,500,15.9,f86ba5d2ed375b2fc9f3fc726c3eb9b1,4,0.4711,False,ragu,ya
+jernih,jernih_06_zenodo_M2.jpg,zenodo,500,500,20.3,5d82931e056305bf25988df917ec483d,5,0.4016,False,baik,ya
+jernih,jernih_07_zenodo_M3.jpg,zenodo,500,500,17.1,d591235214da8927c6ff09df11f71b11,6,0.5179,False,baik,ya
+jernih,jernih_08_zenodo_M4.jpg,zenodo,500,500,19.5,4715edd22a025bda4eba9d0f445ed781,7,0.3854,False,baik,ya
+jernih,jernih_09_zenodo_M5.jpg,zenodo,500,500,20.3,4060d13fee8dcb7d714d9a84ec27800c,8,0.4722,False,baik,ya
+jernih,jernih_10_zenodo_M6.jpg,zenodo,500,500,18.3,c6e2c6a22d9af54f2444506ae66cee3b,9,0.4487,False,baik,ya
+jernih,jernih_11_zenodo_M7.jpg,zenodo,500,500,18.2,8c5b18720fc2208377a0adcd00a35f37,10,0.3677,False,baik,ya
+jernih,jernih_12_zenodo_M8.jpg,zenodo,500,500,24.6,a28d3ffe1e6570091caffd4be02c0708,11,0.3576,False,baik,ya
+jernih,jernih_13_zenodo_M9.jpg,zenodo,500,500,26.9,44ddd0308f5485439fa22fd59586ea90,12,0.394,False,baik,ya
+jernih,jernih_14_zenodo_M10.jpg,zenodo,500,500,27.5,13079c6679201d2a443e18dc0c9182ca,13,0.3918,False,baik,ya
+jernih,jernih_15_zenodo_M11.jpg,zenodo,500,500,27.6,fe75d6bc9af49974c2bfbec22dd79ac9,14,0.3954,False,baik,ya
+jernih,jernih_16_zenodo_M12.jpg,zenodo,500,500,25.5,07dcd27e1f06e9497fbd7122e904861b,15,0.5656,False,ragu,ya
+agak_keruh,Agak Keruh - Sample.jpg,lokal,412,744,22.0,3b8fdae0d2a1ddebadf399e7ec156881,16,0.94,False,ragu,ya
+agak_keruh,agak_keruh_02_zenodo_M13.jpg,zenodo,500,500,25.9,30728990c2a5c34cdd0b69ad644ade61,17,0.4189,False,baik,ya
+agak_keruh,agak_keruh_03_zenodo_M14.jpg,zenodo,500,500,26.1,b2a1516f99628490e1b005d65c835947,18,0.4345,False,baik,ya
+agak_keruh,agak_keruh_04_zenodo_M15.jpg,zenodo,500,500,26.3,5628ca740854b0e76689b427ed3de225,19,0.406,False,baik,ya
+agak_keruh,agak_keruh_05_zenodo_M16.jpg,zenodo,500,500,28.7,454c418d9920e2114d88ddb5283995f7,20,0.4099,False,baik,ya
+agak_keruh,agak_keruh_06_zenodo_M17.jpg,zenodo,500,500,28.4,99c1a90d7dea92b64a189af059e6c03b,21,0.462,False,baik,ya
+agak_keruh,agak_keruh_07_zenodo_M18.jpg,zenodo,500,500,26.4,4c2fd0de66203fbc3e0970ce58d7e304,22,0.4293,False,baik,ya
+agak_keruh,agak_keruh_08_zenodo_M19.jpg,zenodo,500,500,27.0,70b8be7c462242dd7c8cdb01f87f2629,23,0.4176,False,baik,ya
+agak_keruh,agak_keruh_09_zenodo_M20.jpg,zenodo,500,500,28.2,c7d5fa07a8ddc1428e09adf9deee422f,24,0.3839,False,baik,ya
+keruh,Keruh - Sample.jpg,lokal,391,782,21.7,d2182f2cf4a4835a24a5522a6a2896b7,25,0.6035,False,ragu,ya
+keruh,air_1798805477684.jpg,lokal,391,782,45.4,766e9d4723729a579b3c539ced9e4910,25,0.6035,False,ragu,ya
+keruh,air_1798806143220.jpg,lokal,480,254,51.0,a06fd9fb91b62327d5b303b1ac54aa38,26,0.735,False,ragu,ya
+keruh,air_1798806148748.jpg,lokal,480,254,51.0,a06fd9fb91b62327d5b303b1ac54aa38,26,0.735,False,ragu,ya
+keruh,keruh_01_lokal.jpg,lokal,404,495,20.0,74ae53d2203095979a5a9d0323415480,27,0.7862,False,ragu,ya
+keruh,keruh_03_lokal.jpg,lokal,480,254,24.1,1e62873a20786bb719e73b7502772d6e,26,0.735,False,ragu,ya
+keruh,keruh_04_zenodo_M21.jpg,zenodo,500,500,28.7,87c1bb8e225ce07af1c971b9d8101cf9,28,0.4375,False,ragu,ya
+keruh,keruh_05_zenodo_M22.jpg,zenodo,500,500,27.0,d116856d74828f9d505ef388ff76e826,29,0.5177,False,baik,ya
+keruh,keruh_06_zenodo_M23.jpg,zenodo,500,500,27.3,b8d834d8e00045b17a950aaf4a4789cd,30,0.503,False,baik,ya
+keruh,keruh_07_zenodo_M24.jpg,zenodo,500,500,26.3,eb637f82898f7adfc9d2fcdcc85034c8,31,0.5173,False,baik,ya
+keruh,keruh_08_zenodo_M25.jpg,zenodo,500,500,26.2,221db526ef90c05327cd445b454c7e0b,32,0.3625,False,baik,ya
+keruh,keruh_09_zenodo_M26.jpg,zenodo,500,500,28.0,2cb16dc46c0ce185450d5e5aa5ff9c03,33,0.4826,False,baik,ya
+keruh,keruh_10_zenodo_M27.jpg,zenodo,500,500,26.8,09fe6faa55dde60858136c681357cc4f,34,0.5008,False,baik,ya
+keruh,keruh_11_zenodo_M28.jpg,zenodo,500,500,27.3,ea7a2f3d7aab36ee6a308ea36be17b1c,35,0.4272,False,baik,ya
+keruh,keruh_12_zenodo_M29.jpg,zenodo,500,500,27.0,33bc13109c469499c5ad577c2fc79672,36,0.4949,False,baik,ya
+keruh,keruh_13_zenodo_M30.jpg,zenodo,500,500,24.9,9dc0b8a5dc5d52fe1014b8bf5a058342,37,0.4022,False,baik,ya
+keruh,keruh_14_zenodo_M31.jpg,zenodo,500,500,22.9,9436fe0d7296a20672b6aa339650606a,38,0.3467,False,ragu,ya
+keruh,keruh_15_zenodo_M32.jpg,zenodo,500,500,22.0,bf14427c4401021b51cf801475106caa,39,0.3543,False,ragu,ya
+keruh,keruh_16_zenodo_M33.jpg,zenodo,500,500,21.9,9cdfa345965af1baad1135e4a5c42eb9,40,0.3541,False,baik,ya
