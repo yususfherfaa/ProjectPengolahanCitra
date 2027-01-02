@@ -22,7 +22,7 @@ Browser terbuka otomatis (http://localhost:8501). Upload file foto untuk dianali
    Urutan proses dan hasil training terakhir tercatat di [CATATAN_PROSES_DATASET.md](CATATAN_PROSES_DATASET.md).
    Foto juga bisa dikumpulkan dari aplikasi lewat panel "Simpan ke dataset".
 2. `python train.py` atau tombol "Latih ulang model" di sidebar.
-3. Minimal 10 foto per kelas (disarankan 30-50), wadah, jarak, dan cahaya konsisten.
+3. Minimal 5 foto per kelas untuk eksekusi kode (disarankan 30-50), wadah, jarak, dan cahaya konsisten.
 4. Saat melatih, foto berlabel **jernih** mendapat variasi simulasi embun di permukaan luar wadah. Varian hanya masuk data latih; aplikasi menampilkan hasil uji simulasi embun terpisah. Hasil simulasi bukan pengganti pengujian dengan foto embun nyata.
 
 ## Alur pengolahan citra
