@@ -20,7 +20,7 @@ import joblib
 import numpy as np
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 from sklearn.model_selection import StratifiedGroupKFold, cross_val_score
-from sklearn.metrics import f1_score, make_scorer
+from sklearn.metrics import f1_score
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -32,6 +32,12 @@ from config import MODE_SEGMENTASI, SUBSET_FITUR, FALLBACK_MAX, K_KANDIDAT_ASLI
 
 MODEL_PATH = "model_kekeruhan.pkl"
 SEED = 42
+
+
+def skor_f1_macro(estimator, X, y):
+    """Skor macro-F1 lintas versi scikit-learn."""
+    prediksi = estimator.predict(X)
+    return float(f1_score(y, prediksi, labels=KELAS, average="macro", zero_division=0))
 
 
 def muat_foto_asli(data_dir, info=None):
@@ -171,7 +177,7 @@ def evaluasi_cv(X, y, groups, cfg, n_splits=5, n_ulang=20, embun=False):
                 )
                 skor = cross_val_score(
                     model_k, X_latih, y_latih, cv=lipatan_dalam,
-                    scoring=make_scorer(f1_score, average="macro", zero_division=0),
+                    scoring=skor_f1_macro,
                 )
                 skor_k[k] = float(skor.mean())
             if not skor_k:
