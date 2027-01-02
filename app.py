@@ -212,6 +212,13 @@ else:
     st.sidebar.success(
         "Model demo sintetis aktif." if meta["sumber"] == "sintetis" else "Model foto dataset aktif."
     )
+    import sklearn
+    versi_model = meta.get("versi", {}).get("sklearn")
+    if versi_model and versi_model != sklearn.__version__:
+        st.sidebar.warning(
+            f"Versi scikit-learn model {versi_model} berbeda dari versi terpasang "
+            f"{sklearn.__version__}. Pertimbangkan melatih ulang model."
+        )
     if meta.get("cv"):
         cv_meta = meta["cv"]
         st.sidebar.metric(

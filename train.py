@@ -45,20 +45,16 @@ def muat_foto_asli(data_dir, info=None):
     citra, label = [], []
     gagal = []
     dibaca = {k: 0 for k in KELAS}
-    for k in KELAS:
-        folder = os.path.join(data_dir, k)
-        if not os.path.isdir(folder):
-            continue
-        pola = os.path.join(folder, "*")
-        for p in sorted(glob.glob(pola)):
-            if p.lower().endswith((".jpg", ".jpeg", ".png", ".bmp", ".webp")):
-                im = baca_gambar(p)
-                if im is not None:
-                    citra.append(im)
-                    label.append(k)
-                    dibaca[k] += 1
-                else:
-                    gagal.append({"kelas": k, "file": os.path.basename(p)})
+    for item in daftar_foto(data_dir, hanya_aktif=True):
+        k = item["kelas"]
+        p = item["path"]
+        im = baca_gambar(p)
+        if im is not None:
+            citra.append(im)
+            label.append(k)
+            dibaca[k] += 1
+        else:
+            gagal.append({"kelas": k, "file": os.path.basename(p)})
     if info is not None:
         info["gagal"] = gagal
         info["dibaca"] = dibaca
@@ -136,13 +132,27 @@ def evaluasi_cv(X, y, groups, cfg, n_splits=5, n_ulang=20, embun=False):
             g_latih = groups[indeks_latih]
 
             if embun:
-                rng = np.random.default_rng(SEED + ulangan)
-                tambahan_x, tambahan_y, tambahan_g = [], [], []
-                # Embun diasumsikan ditangani fitur yang sudah diekstrak oleh caller;
-                # cfg dapat menyediakan X_embun terpisah.
-                X_latih_embun = cfg.get("X_latih_embun")
-                if X_latih_embun is not None:
-                    tambahan_x = X_latih_embun
+                rng_embun = np.random.default_rng(SEED + ulangan)
+                citra_sumber = cfg.get("citra")
+                if citra_sumber is not None:
+                    tambah_x = []
+                    tambah_y = []
+                    tambah_g = []
+                    for posisi_asli, kelas in zip(indeks_latih, y_latih):
+                        if kelas == "jernih":
+                            foto_embun = tambah_kondensasi(citra_sumber[posisi_asli], rng_embun)
+                            fitur_embun = ekstrak_fitur(proses(foto_embun)).reshape(1, -1)
+                            subset = cfg.get("fitur")
+                            if subset:
+                                from water_core import pilih_fitur
+                                fitur_embun = pilih_fitur(fitur_embun, subset)
+                            tambah_x.append(fitur_embun[0])
+                            tambah_y.append("jernih")
+                            tambah_g.append(groups[posisi_asli])
+                    if tambah_x:
+                        X_latih = np.vstack([X_latih, np.asarray(tambah_x)])
+                        y_latih = np.concatenate([y_latih, np.asarray(tambah_y)])
+                        g_latih = np.concatenate([g_latih, np.asarray(tambah_g)])
 
             grup_kelas_terkecil = min(
                 (np.sum(y_latih == k) for k in KELAS),
@@ -370,7 +380,11 @@ def latih(data_dir="dataset", sintetis=False, out=MODEL_PATH, cv=False, ulang=20
         meta["dibuat_dengan_commit"] = None
     if cv and not sintetis:
         ringkasan_cv = evaluasi_cv(
-            X, label, groups, {"k_kandidat": k_daftar},
+            X, label, groups, {
+                "k_kandidat": k_daftar,
+                "citra": citra,
+                "fitur": None if sintetis else SUBSET_FITUR,
+            },
             n_ulang=ulang, embun=embun,
         )
         meta["cv"] = ringkasan_cv

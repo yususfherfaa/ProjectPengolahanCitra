@@ -58,13 +58,31 @@ class Aplikasi:
             if messagebox.askyesno("Model belum ada", "Buat model demo (data sintetis) sekarang?"):
                 self.root.config(cursor="watch")
                 self.root.update()
-                latih(sintetis=True)
-                self.root.config(cursor="")
+                try:
+                    latih(sintetis=True)
+                except Exception as exc:
+                    messagebox.showerror("Gagal membuat model demo", str(exc))
+                    return None
+                finally:
+                    self.root.config(cursor="")
+                try:
+                    return joblib.load(MODEL_PATH)
+                except Exception as exc:
+                    messagebox.showerror(
+                        "Gagal memuat model",
+                        f"Model baru gagal dimuat: {type(exc).__name__}: {str(exc)[:180]}",
+                    )
+                    return None
             else:
                 return None
         try:
             return joblib.load(MODEL_PATH)
-        except Exception:
+        except Exception as exc:
+            messagebox.showerror(
+                "Model gagal dimuat",
+                f"{type(exc).__name__}: {str(exc)[:180]}\n\n"
+                "Jalankan python train.py untuk membuat model baru.",
+            )
             return None
 
     def perbarui_info_model(self):
@@ -199,6 +217,11 @@ class Aplikasi:
             catatan.append("Segmentasi menggunakan area fokus penuh.")
         if p["luas_mask"] < 0.08:
             catatan.append("Area air terdeteksi sangat kecil.")
+        if p.get("kualitas") == "ragu":
+            catatan.append(
+                f"Segmentasi kurang yakin (luas mask {p['luas_mask']*100:.1f}%, "
+                f"sentuh tepi {p['sentuh_tepi']*100:.1f}%)."
+            )
         self.lbl_info.config(text="\n".join(catatan))
 
         tahap = [p["blur"], p["gray"], p["mask_awal"], p["mask"], p["hasil"]]
@@ -220,6 +243,8 @@ class Aplikasi:
             messagebox.showinfo("Tersimpan", f"Foto disimpan ke {nama}")
         except ValueError as exc:
             messagebox.showerror("Foto ditolak", str(exc))
+        except Exception as exc:
+            messagebox.showerror("Gagal menyimpan", str(exc))
 
     def latih_ulang(self):
         if not messagebox.askyesno("Konfirmasi", "Model saat ini akan diganti. Backup dibuat otomatis?"):
@@ -236,6 +261,11 @@ class Aplikasi:
             )
         except ValueError as e:
             messagebox.showerror("Gagal melatih", str(e))
+        except Exception as exc:
+            messagebox.showerror(
+                "Gagal melatih",
+                f"{type(exc).__name__}: {str(exc)[:180]}",
+            )
         finally:
             self.root.config(cursor="")
 
