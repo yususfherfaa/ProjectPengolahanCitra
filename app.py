@@ -15,8 +15,9 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from train import MODEL_PATH, latih
-from water_core import BOBOT_KEKERUHAN, KELAS, LABEL_TAMPIL, NAMA_FITUR, ekstrak_fitur, proses
+from train import MODEL_PATH, latih, cadangkan_model
+from water_core import BOBOT_KEKERUHAN, KELAS, LABEL_TAMPIL, NAMA_FITUR, ekstrak_fitur, proses, pilih_fitur
+from dataset_utils import daftar_foto, hash_dataset, simpan_foto
 
 st.set_page_config(
     page_title="Deteksi Kekeruhan Air - Kelompok 17",
@@ -156,10 +157,11 @@ def muat_model(timestamp):
     """Muat model terlatih dari disk (cache di-refresh jika timestamp file berubah)."""
     if os.path.exists(MODEL_PATH):
         try:
-            return joblib.load(MODEL_PATH)
-        except Exception:
-            return None
-    return None
+            paket = joblib.load(MODEL_PATH)
+            return {"status": "berhasil", "paket": paket, "error": None}
+        except Exception as exc:
+            return {"status": "gagal", "paket": None, "error": exc}
+    return {"status": "tidak_ada", "paket": None, "error": None}
 
 
 def stamp():
@@ -183,9 +185,10 @@ def ke_rgb(img):
 # ─────────────────────────────────────────────────────────────
 st.sidebar.title("Panel Kendali")
 st.sidebar.caption("Status model, ringkasan dataset, dan tindakan pelatihan.")
-paket = muat_model(stamp())
+status_model = muat_model(stamp())
+paket = status_model["paket"]
 
-if paket is None:
+if status_model["status"] == "tidak_ada":
     st.sidebar.error("Model belum tersedia.")
     if st.sidebar.button(
         "Buat Model Demo",
@@ -198,13 +201,40 @@ if paket is None:
         st.success("Model demo berhasil dibuat!")
         time.sleep(0.5)
         st.rerun()
+elif status_model["status"] == "gagal":
+    exc = status_model["error"]
+    st.sidebar.error(
+        f"Model ada tetapi gagal dimuat: {type(exc).__name__}: {str(exc)[:180]}"
+    )
+    st.sidebar.caption('Saran: jalankan "python train.py" untuk membuat model baru.')
 else:
     meta = paket["meta"]
     st.sidebar.success(
         "Model demo sintetis aktif." if meta["sumber"] == "sintetis" else "Model foto dataset aktif."
     )
+    import sklearn
+    versi_model = meta.get("versi", {}).get("sklearn")
+    if versi_model and versi_model != sklearn.__version__:
+        st.sidebar.warning(
+            f"Versi scikit-learn model {versi_model} berbeda dari versi terpasang "
+            f"{sklearn.__version__}. Pertimbangkan melatih ulang model."
+        )
+    if meta.get("cv"):
+        cv_meta = meta["cv"]
+        st.sidebar.metric(
+            "Estimasi CV",
+            f"{cv_meta['akurasi_mean'] * 100:.1f}% ± {cv_meta['akurasi_std'] * 100:.1f}%",
+            help=f"{cv_meta['n_ulang']} repeat × 5 fold, {cv_meta['n_foto']} foto, sadar-duplikat.",
+        )
+    daftar_sekarang = daftar_foto("dataset", hanya_aktif=True)
+    hash_sekarang = hash_dataset(daftar_sekarang)
+    if meta.get("hash_dataset") and meta["hash_dataset"] != hash_sekarang:
+        st.sidebar.warning(
+            f"Dataset berubah sejak model dilatih ({meta.get('n_foto', '?')} foto → "
+            f"{len(daftar_sekarang)} foto). Latih ulang."
+        )
     st.sidebar.metric(
-        "Akurasi pada data uji",
+        "Akurasi holdout (ilustrasi)",
         f"{meta['akurasi'] * 100:.1f}%",
         help=(
             "Skor pada foto holdout yang tidak dipakai melatih model. "
@@ -263,9 +293,13 @@ for k in KELAS:
     st.sidebar.markdown(f"**{LABEL_TAMPIL[k]}** · {jml[k]} foto")
 
 col_tr1, col_tr2 = st.sidebar.columns(2)
+konfirmasi_ganti = st.sidebar.checkbox(
+    "Saya mengerti model saat ini akan diganti (backup dibuat otomatis)."
+)
 with col_tr1:
     if st.button(
         "Latih Foto Asli",
+        disabled=not konfirmasi_ganti,
         width="stretch",
         help="Latih ulang KNN dari foto di folder dataset. Evaluasi akan memakai pembagian data latih dan data uji.",
     ):
@@ -274,6 +308,8 @@ with col_tr1:
                 m = latih("dataset", sintetis=False)
             st.cache_resource.clear()
             st.sidebar.success(f"Selesai! Akurasi uji: {m['akurasi'] * 100:.1f}%")
+            if m.get("lokasi_backup"):
+                st.sidebar.caption(f"Backup model lama: `{m['lokasi_backup']}`")
             time.sleep(1)
             st.rerun()
         except ValueError as e:
@@ -282,13 +318,16 @@ with col_tr1:
 with col_tr2:
     if st.button(
         "Reset Demo",
+        disabled=not konfirmasi_ganti,
         width="stretch",
         help="Ganti model aktif dengan model demo yang dilatih dari data sintetis.",
     ):
         with st.spinner("Membuat ulang model demo..."):
-            latih(sintetis=True)
+            m_demo = latih(sintetis=True)
         st.cache_resource.clear()
         st.sidebar.success("Model demo diperbarui!")
+        if m_demo.get("lokasi_backup"):
+            st.sidebar.caption(f"Backup model lama: `{m_demo['lokasi_backup']}`")
         time.sleep(0.5)
         st.rerun()
 
@@ -347,11 +386,16 @@ if berkas is not None:
 
     # Pipeline Pengolahan Citra
     p = proses(bgr)
-    fitur = ekstrak_fitur(p).reshape(1, -1)
+    fitur_lengkap = ekstrak_fitur(p).reshape(1, -1)
+    fitur_model = fitur_lengkap
+    meta_model = paket["meta"] if paket is not None else {}
+    subset = meta_model.get("fitur")
+    if subset and subset != "semua17":
+        fitur_model = pilih_fitur(fitur_model, subset)
 
     # Prediksi Model KNN
     model = paket["model"]
-    proba_raw = model.predict_proba(fitur)[0]
+    proba_raw = model.predict_proba(fitur_model)[0]
     proba = {k: 0.0 for k in KELAS}
     for cls, val in zip(model.classes_, proba_raw):
         proba[str(cls)] = float(val)
@@ -423,6 +467,11 @@ if berkas is not None:
             )
         elif p["luas_mask"] < 0.08:
             st.warning("Area yang terpilih kurang dari 8% foto; pastikan air terlihat cukup besar.")
+        if p.get("kualitas") == "ragu":
+            st.warning(
+                f"Segmentasi kurang yakin. Luas mask: {p['luas_mask'] * 100:.1f}% "
+                f"dari foto; sentuh tepi: {p['sentuh_tepi'] * 100:.1f}%."
+            )
 
     # Expander 1: Tahapan Pengolahan Citra
     with st.expander("Tahapan pengolahan citra"):
@@ -470,7 +519,7 @@ if berkas is not None:
         df_fitur = pd.DataFrame(
             {
                 "Fitur": NAMA_FITUR,
-                "Nilai": np.round(fitur[0], 3),
+                "Nilai": np.round(fitur_lengkap[0], 3),
                 "Penjelasan": [DESKRIPSI_FITUR[nama] for nama in NAMA_FITUR],
             }
         )
@@ -482,25 +531,30 @@ if berkas is not None:
 
     # Expander 3: Simpan ke Dataset
     with st.expander("Simpan foto ke dataset"):
+        st.warning(
+            "Simpan hanya foto air dalam wadah. Jangan simpan minuman berwarna, "
+            "pemandangan, gambar berwatermark, atau foto yang bukan milik tim."
+        )
         st.write(
             "Gunakan fitur ini hanya jika label foto sudah diperiksa. Foto disimpan ke folder "
             "kelas yang dipilih dan baru digunakan saat **Latih Foto Asli** dijalankan."
         )
         pilih_kelas = st.selectbox(
             "Pilih label sebenarnya untuk foto ini",
-            KELAS,
-            index=KELAS.index(hasil),
-            format_func=lambda k: LABEL_TAMPIL[k],
+            ["— pilih label —", *KELAS],
+            index=0,
+            format_func=lambda k: k if k == "— pilih label —" else LABEL_TAMPIL[k],
             help="Pilih berdasarkan label yang sudah ditinjau, bukan sekadar mengikuti prediksi model.",
         )
         if st.button(
             "Simpan foto",
+            disabled=pilih_kelas == "— pilih label —",
             help="Menulis salinan foto ke folder dataset kelas yang dipilih.",
         ):
-            tujuan = os.path.join("dataset", pilih_kelas)
-            os.makedirs(tujuan, exist_ok=True)
-            nama_file = os.path.join(tujuan, f"air_{int(time.time() * 1000)}.jpg")
-            cv2.imwrite(nama_file, bgr)
-            st.success(f"Foto berhasil disimpan ke: `{nama_file}`")
-            time.sleep(0.5)
-            st.rerun()
+            try:
+                nama_file = simpan_foto(bgr, pilih_kelas, "dataset", sumber="aplikasi")
+                st.success(f"Foto berhasil disimpan ke: `{nama_file}`")
+                time.sleep(0.5)
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))

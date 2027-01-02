@@ -24,9 +24,29 @@ NAMA_FITUR = [
 ]
 
 KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+RASIO_FALLBACK_MIN = 0.05
+RASIO_FALLBACK_MAX = 0.95
+
+KELOMPOK_FITUR = {
+    "semua17": list(NAMA_FITUR),
+    "tanpa_sobel": [nama for nama in NAMA_FITUR if nama != "gradien_tajam"],
+    "rgb6": [nama for nama in NAMA_FITUR[:6]],
+    "hsv6": [nama for nama in NAMA_FITUR[6:12]],
+    "rgb_hsv12": [nama for nama in NAMA_FITUR[:12]],
+    "tambahan3": [nama for nama in NAMA_FITUR[13:]],
+}
 
 
-def proses(bgr, gunakan_roi=False, roi_persen=50):
+def pilih_fitur(X, nama_kelompok):
+    """Pilih subset kolom fitur berdasarkan nama kelompok yang terdaftar."""
+    if nama_kelompok not in KELOMPOK_FITUR:
+        raise ValueError(f"Kelompok fitur tidak dikenal: {nama_kelompok}")
+    nama_pilih = KELOMPOK_FITUR[nama_kelompok]
+    indeks = [NAMA_FITUR.index(nama) for nama in nama_pilih]
+    return np.asarray(X)[:, indeks]
+
+
+def proses(bgr, gunakan_roi=False, roi_persen=50, mode=None, fallback_max=None):
     """Jalankan seluruh tahapan pengolahan citra dengan opsi ROI atau segmentasi adaptif.
 
     Tahapan:
@@ -86,19 +106,33 @@ def proses(bgr, gunakan_roi=False, roi_persen=50):
         cv2.FONT_HERSHEY_SIMPLEX, 0.45, warna_box, 1, cv2.LINE_AA
     )
 
-    if gunakan_roi:
+    if mode is None:
+        mode = "roi" if gunakan_roi else "otsu"
+    if mode not in {"otsu", "roi", "penuh"}:
+        raise ValueError("mode harus 'otsu', 'roi', atau 'penuh'")
+    if fallback_max is None:
+        fallback_max = RASIO_FALLBACK_MAX
+
+    if mode == "penuh":
+        mask = np.full_like(gray, 255)
+        mask_awal = mask.copy()
+        fallback = False
+        t = 0.0
+        rasio_awal = 1.0
+    elif mode == "roi":
         mask = np.zeros_like(gray)
         mask[y1:y2, x1:x2] = 255
         mask_awal = mask.copy()
         fallback = False
         t = 0.0
+        rasio_awal = float(mask_awal.mean() / 255.0)
     else:
         # 3. Deteksi Polaritas Latar Belakang (Border vs Center)
         border_px = np.concatenate([
             gray[:max(1, int(h * 0.06)), :].ravel(),
             gray[-max(1, int(h * 0.06)):, :].ravel(),
             gray[:, :max(1, int(w * 0.06))].ravel(),
-            gray[:, -max(1, int(w * 0.06))].ravel(),
+            gray[:, -max(1, int(w * 0.06)):].ravel(),
         ])
         border_mean = float(border_px.mean())
         border_std = float(border_px.std())
@@ -121,7 +155,8 @@ def proses(bgr, gunakan_roi=False, roi_persen=50):
             _, mask_awal = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 
         rasio = float(mask_awal.mean() / 255.0)
-        fallback = (rasio < 0.05 or rasio > 0.95)
+        rasio_awal = rasio
+        fallback = (rasio < RASIO_FALLBACK_MIN or rasio > fallback_max)
         if fallback:
             # Fallback ke area tengah gambar
             mask_awal = np.zeros_like(gray)
@@ -147,10 +182,20 @@ def proses(bgr, gunakan_roi=False, roi_persen=50):
             fallback = True
 
     hasil = cv2.bitwise_and(blur, blur, mask=mask)
+    luas_mask = float(mask.mean() / 255.0)
+    tepi = np.concatenate([
+        mask[:max(1, int(h * 0.06)), :].ravel(),
+        mask[-max(1, int(h * 0.06)):, :].ravel(),
+        mask[:, :max(1, int(w * 0.06))].ravel(),
+        mask[:, -max(1, int(w * 0.06)):].ravel(),
+    ])
+    sentuh_tepi = float(np.mean(tepi == 255))
+    kualitas = "ragu" if fallback or luas_mask > 0.85 or sentuh_tepi > 0.50 else "baik"
     return dict(
         img=img, blur=blur, hsv=hsv, gray=gray, otsu_t=float(t),
         mask_awal=mask_awal, mask=mask, hasil=hasil,
-        fallback=fallback, luas_mask=float(mask.mean() / 255.0),
+        fallback=fallback, luas_mask=luas_mask,
+        rasio_awal=rasio_awal, sentuh_tepi=sentuh_tepi, kualitas=kualitas,
         gunakan_roi=gunakan_roi, roi_box=roi_box, img_roi=img_roi
     )
 
@@ -163,7 +208,7 @@ def ekstrak_fitur(p):
     - 7-12  : mean & std deviasi H, S, V
     - 13-14 : mean & std deviasi Grayscale (kontras)
     - 15    : rasio saturasi relatif S / (V + 1e-6)
-    - 16    : indeks kejernihan (persentase piksel netral transparan S < 45 & V > 70)
+    - 16    : indeks kejernihan (persentase piksel netral transparan S < 40 & V > 110)
     - 17    : rata-rata magnitudo gradien Sobel (ketajaman refleksi/tepi air)
     """
     rgb = cv2.cvtColor(p["blur"], cv2.COLOR_BGR2RGB)

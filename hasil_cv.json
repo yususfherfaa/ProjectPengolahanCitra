@@ -1,0 +1,38 @@
+{
+  "akurasi_mean": 0.6405555555555555,
+  "akurasi_std": 0.1575183704748022,
+  "f1_macro_mean": 0.5424211159211159,
+  "recall_per_kelas": {
+    "jernih": 0.7975000000000001,
+    "agak_keruh": 0.25,
+    "keruh": 0.6783333333333335
+  },
+  "confusion_matrix_total": [
+    [
+      256,
+      39,
+      25
+    ],
+    [
+      106,
+      49,
+      25
+    ],
+    [
+      104,
+      18,
+      258
+    ]
+  ],
+  "k_terpilih_hitungan": {
+    "3": 27,
+    "11": 41,
+    "5": 4,
+    "7": 14,
+    "9": 14
+  },
+  "baseline_mayoritas": 0.4318181818181818,
+  "n_foto": 44,
+  "n_grup": 41,
+  "n_ulang": 20
+}

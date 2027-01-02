@@ -12,7 +12,8 @@ import joblib
 import numpy as np
 
 from train import MODEL_PATH, latih
-from water_core import BOBOT_KEKERUHAN, KELAS, LABEL_TAMPIL, ekstrak_fitur, proses
+from water_core import BOBOT_KEKERUHAN, KELAS, LABEL_TAMPIL, ekstrak_fitur, proses, pilih_fitur
+from dataset_utils import simpan_foto
 
 WARNA = {"jernih": "#1f77b4", "agak_keruh": "#d4a017", "keruh": "#8b5a2b"}
 
@@ -41,7 +42,10 @@ class Aplikasi:
     def __init__(self, root):
         self.root = root
         root.title("Deteksi Tingkat Kekeruhan Air - Kelompok 17")
-        root.geometry("1100x760")
+        lebar = min(1100, root.winfo_screenwidth() - 40)
+        tinggi = min(760, root.winfo_screenheight() - 80)
+        root.geometry(f"{lebar}x{tinggi}")
+        root.minsize(900, 600)
         self.bgr = None
         self.paket = self.muat_model()
         self.foto = []  # simpan referensi PhotoImage agar tidak dihapus GC
@@ -54,13 +58,31 @@ class Aplikasi:
             if messagebox.askyesno("Model belum ada", "Buat model demo (data sintetis) sekarang?"):
                 self.root.config(cursor="watch")
                 self.root.update()
-                latih(sintetis=True)
-                self.root.config(cursor="")
+                try:
+                    latih(sintetis=True)
+                except Exception as exc:
+                    messagebox.showerror("Gagal membuat model demo", str(exc))
+                    return None
+                finally:
+                    self.root.config(cursor="")
+                try:
+                    return joblib.load(MODEL_PATH)
+                except Exception as exc:
+                    messagebox.showerror(
+                        "Gagal memuat model",
+                        f"Model baru gagal dimuat: {type(exc).__name__}: {str(exc)[:180]}",
+                    )
+                    return None
             else:
                 return None
         try:
             return joblib.load(MODEL_PATH)
-        except Exception:
+        except Exception as exc:
+            messagebox.showerror(
+                "Model gagal dimuat",
+                f"{type(exc).__name__}: {str(exc)[:180]}\n\n"
+                "Jalankan python train.py untuk membuat model baru.",
+            )
             return None
 
     def perbarui_info_model(self):
@@ -95,9 +117,9 @@ class Aplikasi:
         tombol.pack(fill="x")
         ttk.Button(tombol, text="📁 Pilih Foto", command=self.pilih_foto).pack(side="left", padx=3)
         ttk.Button(tombol, text="🔁 Latih Ulang Model", command=self.latih_ulang).pack(side="right", padx=3)
-        self.var_label = tk.StringVar(value=KELAS[0])
+        self.var_label = tk.StringVar(value="— pilih label —")
         ttk.Button(tombol, text="💾 Simpan ke dataset", command=self.simpan_dataset).pack(side="right", padx=3)
-        ttk.Combobox(tombol, textvariable=self.var_label, values=KELAS, width=12, state="readonly").pack(side="right")
+        ttk.Combobox(tombol, textvariable=self.var_label, values=["— pilih label —", *KELAS], width=16, state="readonly").pack(side="right")
         tk.Label(tombol, text="Label:").pack(side="right")
 
         tengah = tk.Frame(r, padx=10, pady=8)
@@ -156,14 +178,21 @@ class Aplikasi:
 
     # ---------- analisis ----------
     def analisis(self, bgr):
-        if self.paket is None:
-            messagebox.showwarning("Model", "Model belum ada. Klik 'Latih Ulang Model'.")
+        try:
+            if self.paket is None:
+                messagebox.showwarning("Model", "Model belum ada. Klik 'Latih Ulang Model'.")
+                return
+            self.bgr = bgr
+            p = proses(bgr)
+            fitur = ekstrak_fitur(p).reshape(1, -1)
+            subset = self.paket.get("meta", {}).get("fitur")
+            if subset and subset != "semua17":
+                fitur = pilih_fitur(fitur, subset)
+            model = self.paket["model"]
+            proba_raw = model.predict_proba(fitur)[0]
+        except Exception as exc:
+            messagebox.showerror("Gagal menganalisis", str(exc))
             return
-        self.bgr = bgr
-        p = proses(bgr)
-        fitur = ekstrak_fitur(p).reshape(1, -1)
-        model = self.paket["model"]
-        proba_raw = model.predict_proba(fitur)[0]
         proba = {k: 0.0 for k in KELAS}
         for cls, val in zip(model.classes_, proba_raw):
             proba[str(cls)] = float(val)
@@ -188,6 +217,11 @@ class Aplikasi:
             catatan.append("Segmentasi menggunakan area fokus penuh.")
         if p["luas_mask"] < 0.08:
             catatan.append("Area air terdeteksi sangat kecil.")
+        if p.get("kualitas") == "ragu":
+            catatan.append(
+                f"Segmentasi kurang yakin (luas mask {p['luas_mask']*100:.1f}%, "
+                f"sentuh tepi {p['sentuh_tepi']*100:.1f}%)."
+            )
         self.lbl_info.config(text="\n".join(catatan))
 
         tahap = [p["blur"], p["gray"], p["mask_awal"], p["mask"], p["hasil"]]
@@ -201,13 +235,20 @@ class Aplikasi:
             messagebox.showinfo("Info", "Belum ada foto untuk disimpan.")
             return
         k = self.var_label.get()
-        folder = os.path.join("dataset", k)
-        os.makedirs(folder, exist_ok=True)
-        nama = os.path.join(folder, f"foto_{int(time.time()*1000)}.jpg")
-        cv2.imwrite(nama, self.bgr)
-        messagebox.showinfo("Tersimpan", f"Foto disimpan ke {nama}")
+        if k == "— pilih label —":
+            messagebox.showwarning("Label belum dipilih", "Pilih label sebenarnya sebelum menyimpan.")
+            return
+        try:
+            nama = simpan_foto(self.bgr, k, "dataset", sumber="aplikasi")
+            messagebox.showinfo("Tersimpan", f"Foto disimpan ke {nama}")
+        except ValueError as exc:
+            messagebox.showerror("Foto ditolak", str(exc))
+        except Exception as exc:
+            messagebox.showerror("Gagal menyimpan", str(exc))
 
     def latih_ulang(self):
+        if not messagebox.askyesno("Konfirmasi", "Model saat ini akan diganti. Backup dibuat otomatis?"):
+            return
         try:
             self.root.config(cursor="watch")
             self.root.update()
@@ -220,6 +261,11 @@ class Aplikasi:
             )
         except ValueError as e:
             messagebox.showerror("Gagal melatih", str(e))
+        except Exception as exc:
+            messagebox.showerror(
+                "Gagal melatih",
+                f"{type(exc).__name__}: {str(exc)[:180]}",
+            )
         finally:
             self.root.config(cursor="")
 
