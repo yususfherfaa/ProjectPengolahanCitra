@@ -379,15 +379,16 @@ if berkas is not None:
 
     # Pipeline Pengolahan Citra
     p = proses(bgr)
-    fitur = ekstrak_fitur(p).reshape(1, -1)
+    fitur_lengkap = ekstrak_fitur(p).reshape(1, -1)
+    fitur_model = fitur_lengkap
     meta_model = paket["meta"] if paket is not None else {}
     subset = meta_model.get("fitur")
     if subset and subset != "semua17":
-        fitur = pilih_fitur(fitur, subset)
+        fitur_model = pilih_fitur(fitur_model, subset)
 
     # Prediksi Model KNN
     model = paket["model"]
-    proba_raw = model.predict_proba(fitur)[0]
+    proba_raw = model.predict_proba(fitur_model)[0]
     proba = {k: 0.0 for k in KELAS}
     for cls, val in zip(model.classes_, proba_raw):
         proba[str(cls)] = float(val)
@@ -511,7 +512,7 @@ if berkas is not None:
         df_fitur = pd.DataFrame(
             {
                 "Fitur": NAMA_FITUR,
-                "Nilai": np.round(fitur[0], 3),
+                "Nilai": np.round(fitur_lengkap[0], 3),
                 "Penjelasan": [DESKRIPSI_FITUR[nama] for nama in NAMA_FITUR],
             }
         )
